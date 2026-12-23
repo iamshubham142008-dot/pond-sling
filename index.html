@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POND SLING</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Full-viewport living koi pond canvas -->
+    <canvas id="game"></canvas>
+
+    <!-- Minimal storybook top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="pill wave-pill">
+          <span id="wave-label">DAY 1</span>
+          <span id="wave-count" class="muted-num">0/10</span>
+        </div>
+        <div class="bar-frame">
+          <div id="wave-bar" class="bar-fill jade"></div>
+        </div>
+        <div id="perk-icons" class="perk-icons"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="score-val" class="score-val">0</div>
+        <div id="streak-wrap" class="streak-wrap hidden">
+          <span id="streak-text">x2</span>
+          <div class="streak-track"><div id="streak-bar" class="streak-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="hearts" class="hearts" aria-label="Hearts">
+          <span class="heart full"></span>
+          <span class="heart full"></span>
+          <span class="heart full"></span>
+        </div>
+        <button id="btn-mute" class="round-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+          <svg id="icon-snd-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M19 5a10 10 0 0 1 0 14"></path>
+          </svg>
+          <svg id="icon-snd-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btn-pause" class="round-btn" type="button" title="Pause" aria-label="Pause">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.5"></rect>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom floating mini hint (fades after first snack & hop) -->
+    <div id="hint-pill" class="hint-pill hidden">
+      <span id="hint-text"></span>
+    </div>
+
+    <!-- Title Overlay (hidden until Bridge + game are ready) -->
+    <section id="overlay-title" class="overlay title-overlay hidden">
+      <div class="title-stack">
+        <div class="title-banner">
+          <div class="ribbon-tag">FEATURING BENTO THE FROG</div>
+          <h1 class="game-title">POND<br />SLING</h1>
+          <p class="game-sub">Snatch Bugs &middot; Parry Wasps &middot; Dodge the Pike</p>
+        </div>
+        <div class="title-actions">
+          <button id="btn-play" class="lacquer-btn" type="button">PLAY</button>
+          <div id="title-best" class="title-best hidden">BEST <span id="title-best-val">0</span></div>
+        </div>
+        <div id="controls-strip" class="controls-strip"></div>
+      </div>
+    </section>
+
+    <!-- Between-Waves Pond Perk Picker -->
+    <section id="overlay-perks" class="overlay hidden">
+      <div class="perk-panel">
+        <div class="perk-kicker" id="perk-kicker">DAY 1 CLEARED!</div>
+        <h2 class="perk-heading">Pick a Pond Charm</h2>
+        <div id="perk-cards" class="perk-cards"></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="card-panel">
+        <h2 class="card-heading">PAUSED</h2>
+        <div class="card-btns">
+          <button id="btn-resume" class="lacquer-btn" type="button">RESUME</button>
+          <button id="btn-restart" class="bamboo-btn" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="card-panel gameover-panel">
+        <div class="stamp-tag">SPLASHED OUT!</div>
+        <div class="final-score-block">
+          <div class="final-k">SCORE</div>
+          <div id="final-score" class="final-score">0</div>
+          <div id="new-best" class="new-best hidden">NEW BEST!</div>
+        </div>
+        <div class="stats-row">
+          <div class="stat"><span class="sk">DAY</span><span id="st-day" class="sv">1</span></div>
+          <div class="stat"><span class="sk">GULPED</span><span id="st-bugs" class="sv">0</span></div>
+          <div class="stat"><span class="sk">PARRIES</span><span id="st-parries" class="sv">0</span></div>
+          <div class="stat"><span class="sk">MAX STREAK</span><span id="st-streak" class="sv">x1</span></div>
+        </div>
+        <div class="card-btns">
+          <button id="btn-retry" class="lacquer-btn" type="button">PLAY AGAIN</button>
+        </div>
+        <div id="gameover-key-hint" class="tiny-key"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      window.pgData = { bestScore: 0, muted: false };
+      window.pgIsTouch = false;
+      window.pgLang = 'en';
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.body.appendChild(s);
+        });
+      }
+
+      function hasBridge() {
+        return typeof window.bridge !== 'undefined' && window.bridge && typeof window.bridge.initialize === 'function';
+      }
+
+      window.pgSave = function (bestScore, muted) {
+        if (!hasBridge() || !window.bridge.storage) return;
+        try {
+          window.bridge.storage.set(
+            ['best_score', 'muted'],
+            [String(Math.max(0, Math.floor(bestScore || 0))), muted ? '1' : '0']
+          ).catch(function () {});
+        } catch (e) {}
+      };
+
+      window.pgSend = function (msg, params) {
+        if (!hasBridge() || !window.bridge.platform) return;
+        try {
+          if (params) window.bridge.platform.sendMessage(msg, params);
+          else window.bridge.platform.sendMessage(msg);
+        } catch (e) {}
+      };
+
+      window.pgShowInterstitial = function (placement) {
+        if (!hasBridge() || !window.bridge.advertisement) return;
+        try {
+          if (window.bridge.advertisement.isInterstitialSupported) {
+            window.bridge.advertisement.showInterstitial(placement || 'game_over');
+          }
+        } catch (e) {}
+      };
+
+      function boot() {
+        var initPromise = hasBridge()
+          ? window.bridge.initialize().catch(function () {})
+          : Promise.resolve();
+
+        initPromise.then(function () {
+          if (hasBridge()) {
+            try {
+              var lang = window.bridge.platform && window.bridge.platform.language;
+              window.pgLang = (lang && typeof lang === 'string') ? lang.toLowerCase() : 'en';
+            } catch (e) {}
+            try {
+              var dev = window.bridge.device && window.bridge.device.type;
+              window.pgIsTouch = (dev === 'mobile' || dev === 'tablet');
+            } catch (e) {}
+            try {
+              if (typeof window.bridge.setGameLoadingProgress === 'function') {
+                window.bridge.setGameLoadingProgress(25);
+              }
+            } catch (e) {}
+            if (window.bridge.storage) {
+              return window.bridge.storage.get(['best_score', 'muted']).then(function (data) {
+                if (Array.isArray(data)) {
+                  var b = parseInt(data[0], 10);
+                  if (!isNaN(b) && b > 0) window.pgData.bestScore = b;
+                  if (data[1] === '1') window.pgData.muted = true;
+                }
+              }).catch(function () {});
+            }
+          }
+        }).then(function () {
+          if (hasBridge() && typeof window.bridge.setGameLoadingProgress === 'function') {
+            try { window.bridge.setGameLoadingProgress(55); } catch (e) {}
+          }
+          return loadScript('audio.js');
+        }).then(function () {
+          if (hasBridge() && typeof window.bridge.setGameLoadingProgress === 'function') {
+            try { window.bridge.setGameLoadingProgress(80); } catch (e) {}
+          }
+          return loadScript('game.js');
+        }).then(function () {
+          if (hasBridge() && typeof window.bridge.setGameLoadingProgress === 'function') {
+            try { window.bridge.setGameLoadingProgress(100); } catch (e) {}
+          }
+          if (window.pondSling && typeof window.pondSling.onBridgeReady === 'function') {
+            window.pondSling.onBridgeReady();
+          }
+        }).catch(function () {});
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
